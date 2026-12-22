@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard Parkir - Muhammad Center</title>
+<style>
+  :root {
+    --bg: #f4f7f9; --card: #ffffff; --text: #1d2b33; --muted: #6b7c86; --line: #e1e8ec;
+    --brand: #1f4e5f; --ok: #1b8a5a; --okbg: #e3f5ec; --bad: #c0392b; --badbg: #fdebe9;
+    --bar: #2f7f96; --bar2: #d9e8ee;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12191d; --card: #1b252b; --text: #e6eef2; --muted: #92a3ad; --line: #2b3a42;
+      --brand: #7fc3d6; --ok: #5fd39b; --okbg: #17352a; --bad: #ff8a7a; --badbg: #3a1f1c;
+      --bar: #5aa9c0; --bar2: #25353d;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: var(--bg); color: var(--text); }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 20px 16px 40px; }
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  h1 { margin: 0; font-size: 22px; color: var(--brand); }
+  .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .badge { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; border: 1px solid var(--line); background: var(--card); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--bad); }
+  .badge.on .dot { background: var(--ok); box-shadow: 0 0 0 4px var(--okbg); }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+  .toolbar label { font-size: 13px; color: var(--muted); }
+  input[type=date], button { font: inherit; font-size: 14px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--brand); }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  .kpi .n { font-size: 34px; font-weight: 700; color: var(--brand); line-height: 1.1; }
+  .kpi .l { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .kpi.bad .n { color: var(--bad); }
+  .cols { display: grid; grid-template-columns: 1.15fr 1fr; gap: 12px; margin-bottom: 12px; }
+  h2 { margin: 0 0 12px; font-size: 15px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; color: var(--muted); font-weight: 600; font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  td { padding: 9px 8px; border-bottom: 1px solid var(--line); }
+  td.c, th.c { text-align: center; }
+  .empty { color: var(--muted); font-size: 14px; padding: 18px 4px; text-align: center; }
+  .feed { list-style: none; margin: 0; padding: 0; max-height: 330px; overflow: auto; }
+  .feed li { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 9px 4px; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .feed .who { font-weight: 600; }
+  .feed .meta { color: var(--muted); font-size: 12px; }
+  .tag { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+  .tag.ok { color: var(--ok); background: var(--okbg); }
+  .tag.no { color: var(--bad); background: var(--badbg); }
+  .chart { display: flex; align-items: flex-end; gap: 6px; height: 190px; padding-top: 8px; }
+  .col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; min-width: 0; }
+  .bar { width: 100%; max-width: 38px; background: var(--bar); border-radius: 5px 5px 0 0; min-height: 2px; }
+  .bar.zero { background: var(--bar2); }
+  .col .v { font-size: 12px; font-weight: 600; margin-bottom: 3px; }
+  .col .d { font-size: 11px; color: var(--muted); margin-top: 6px; }
+  .col.sel .d { color: var(--brand); font-weight: 700; }
+  footer { color: var(--muted); font-size: 12px; margin-top: 16px; text-align: center; }
+  @media (max-width: 800px) {
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+    .cols { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Dashboard Parkir - Muhammad Center</h1>
+      <div class="sub" id="sub">Memuat data...</div>
+    </div>
+    <div class="badge" id="dev"><span class="dot"></span><span id="devtxt">Perangkat: -</span></div>
+  </header>
+
+  <div class="toolbar">
+    <label for="tgl">Tanggal</label>
+    <input type="date" id="tgl">
+    <button id="today">Hari ini</button>
+    <button id="csv">Unduh CSV</button>
+  </div>
+
+  <div class="kpis">
+    <div class="card kpi"><div class="n" id="k-masuk">-</div><div class="l">Kendaraan masuk (kartu diterima)</div></div>
+    <div class="card kpi"><div class="n" id="k-orang">-</div><div class="l">Orang berbeda yang masuk</div></div>
+    <div class="card kpi bad"><div class="n" id="k-tolak">-</div><div class="l">Ditolak (kartu asing)</div></div>
+    <div class="card kpi"><div class="n" id="k-total">-</div><div class="l">Total masuk sepanjang waktu</div></div>
+  </div>
+
+  <div class="cols">
+    <div class="card">
+      <h2>Siapa saja yang masuk pada <span id="h-tgl">-</span></h2>
+      <div id="people"></div>
+    </div>
+    <div class="card">
+      <h2>Aktivitas terbaru</h2>
+      <ul class="feed" id="feed"></ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Kendaraan masuk per hari (14 hari sampai tanggal terpilih)</h2>
+    <div class="chart" id="chart"></div>
+  </div>
+
+  <footer>Data diperbarui otomatis tiap 3 detik. Yang dihitung adalah jumlah tap kartu yang diterima.</footer>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var pad = function (n) { return String(n).padStart(2, '0'); };
+  var HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
+  function isoLocal(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function fmtTime(ts) { var d = new Date(ts * 1000); return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); }
+  function fmtDate(iso) { var p = iso.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+  function fmtStamp(ts) { var d = new Date(ts * 1000); return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + ' ' + fmtTime(ts); }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+
+  var tgl = $('tgl');
+  tgl.value = isoLocal(new Date());
+
+  function render(s) {
+    var dObj = new Date(s.date + 'T00:00:00');
+    $('sub').textContent = HARI[dObj.getDay()] + ', ' + fmtDate(s.date) + ' | diperbarui ' + fmtTime(s.server_time);
+    $('h-tgl').textContent = fmtDate(s.date);
+    $('k-masuk').textContent = s.masuk;
+    $('k-orang').textContent = s.orang;
+    $('k-tolak').textContent = s.ditolak;
+    $('k-total').textContent = s.total;
+
+    // status perangkat
+    var dev = $('dev'), t = $('devtxt');
+    if (s.device.online) {
+      dev.className = 'badge on';
+      t.textContent = 'Perangkat online' + (s.device.rssi !== null ? ' (WiFi ' + s.device.rssi + ' dBm)' : '');
+    } else {
+      dev.className = 'badge';
+      t.textContent = s.device.last_seen ? 'Perangkat offline (terakhir ' + fmtTime(s.device.last_seen) + ')' : 'Perangkat belum terhubung';
+    }
+
+    // tabel orang
+    var box = $('people'); box.textContent = '';
+    if (!s.people.length) {
+      box.appendChild(el('div', 'empty', 'Belum ada yang masuk pada tanggal ini.'));
+    } else {
+      var tb = el('table'), hd = el('tr');
+      [['Nama', ''], ['Jumlah masuk', 'c'], ['Masuk pertama', 'c'], ['Masuk terakhir', 'c']].forEach(function (h) { hd.appendChild(el('th', h[1], h[0])); });
+      tb.appendChild(hd);
+      s.people.forEach(function (p) {
+        var tr = el('tr');
+        tr.appendChild(el('td', '', p.nama));
+        tr.appendChild(el('td', 'c', String(p.jumlah)));
+        tr.appendChild(el('td', 'c', fmtTime(p.pertama)));
+        tr.appendChild(el('td', 'c', fmtTime(p.terakhir)));
+        tb.appendChild(tr);
+      });
+      box.appendChild(tb);
+    }
+
+    // aktivitas terbaru
+    var feed = $('feed'); feed.textContent = '';
+    if (!s.recent.length) {
+      feed.appendChild(el('li', 'empty', 'Belum ada aktivitas.'));
+    }
+    s.recent.forEach(function (r) {
+      var li = el('li'), left = el('div');
+      left.appendChild(el('div', 'who', r.nama));
+      left.appendChild(el('div', 'meta', fmtStamp(r.ts) + '  |  ' + r.uid));
+      li.appendChild(left);
+      var ok = r.status === 'DITERIMA';
+      li.appendChild(el('span', 'tag ' + (ok ? 'ok' : 'no'), ok ? 'DITERIMA' : 'DITOLAK'));
+      feed.appendChild(li);
+    });
+
+    // grafik
+    var ch = $('chart'); ch.textContent = '';
+    var max = 1; s.days.forEach(function (d) { if (d.masuk > max) max = d.masuk; });
+    s.days.forEach(function (d) {
+      var c = el('div', 'col' + (d.tanggal === s.date ? ' sel' : ''));
+      c.title = fmtDate(d.tanggal) + ': ' + d.masuk + ' masuk, ' + d.ditolak + ' ditolak';
+      c.appendChild(el('div', 'v', String(d.masuk)));
+      var b = el('div', 'bar' + (d.masuk === 0 ? ' zero' : ''));
+      b.style.height = Math.max(2, Math.round((d.masuk / max) * 130)) + 'px';
+      c.appendChild(b);
+      var p = d.tanggal.split('-');
+      c.appendChild(el('div', 'd', p[2] + '/' + p[1]));
+      ch.appendChild(c);
+    });
+  }
+
+  var failed = false;
+  function load() {
+    fetch('/api/summary?date=' + encodeURIComponent(tgl.value), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (s) { failed = false; render(s); })
+      .catch(function () {
+        if (!failed) { $('sub').textContent = 'Tidak dapat terhubung ke server. Pastikan server.py masih berjalan.'; }
+        failed = true;
+      });
+  }
+
+  tgl.addEventListener('change', load);
+  $('today').addEventListener('click', function () { tgl.value = isoLocal(new Date()); load(); });
+  $('csv').addEventListener('click', function () { window.location.href = '/api/export.csv'; });
+  load();
+  setInterval(load, 3000);
+})();
+</script>
+</body>
+</html>
